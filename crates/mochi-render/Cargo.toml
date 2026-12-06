@@ -1,0 +1,14 @@
+[package]
+name = "mochi-render"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Procedural vector renderer for Mochi characters (tiny-skia, CPU)"
+
+[dependencies]
+mochi-character = { path = "../mochi-character" }
+mochi-anim = { path = "../mochi-anim" }
+tiny-skia.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,12 @@
+[package]
+name = "mochi-anim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Skeletal pose model, procedural clips, blending, state machine and secondary motion"
+
+[dependencies]
+mochi-character = { path = "../mochi-character" }
+
+[lints]
+workspace = true
