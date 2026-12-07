@@ -79,7 +79,7 @@ pub fn cli(paths: &AppPaths, args: &[String]) {
 }
 
 enum Runtime {
-    Script(ScriptPlugin),
+    Script(Box<ScriptPlugin>),
     Native(Box<NativePlugin>),
 }
 
@@ -112,7 +112,7 @@ impl PluginHost {
             };
             let entry = d.dir.join(&d.manifest.entry);
             let rt = match d.manifest.kind {
-                Kind::Script => std::fs::read_to_string(&entry).map_err(|e| e.to_string()).and_then(|src| ScriptPlugin::load(&src, &perms).map_err(|e| e.to_string())).map(Runtime::Script),
+                Kind::Script => std::fs::read_to_string(&entry).map_err(|e| e.to_string()).and_then(|src| ScriptPlugin::load(&src, &perms).map_err(|e| e.to_string())).map(|s| Runtime::Script(Box::new(s))),
                 Kind::Native => NativePlugin::spawn(&d.dir, &d.manifest, perms.clone()).map(|p| Runtime::Native(Box::new(p))).map_err(|e| e.to_string()),
             };
             match rt {

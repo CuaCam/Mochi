@@ -415,7 +415,7 @@ impl App {
             last_sig: Vec::new(), force_redraw: true, last_pos: None, hittest: true, hover: false,
             wake_requested: false, frame: None, expr_timer: 0.0, def,
         };
-        inst.body.facing = if index.is_multiple_of(2) { 1.0 } else { -1.0 };
+        inst.body.facing = if index % 2 == 0 { 1.0 } else { -1.0 };
         inst.anim.set_facing(inst.body.facing);
         let (ox, oy) = inst.window_origin();
         inst.window.set_outer_position(PhysicalPosition::new(ox, oy));
@@ -530,7 +530,7 @@ impl App {
                 self.bench_started = true;
                 self.bench.begin(self.started.elapsed().as_secs_f64() * 1000.0);
             }
-            if self.bench.ticks.is_multiple_of(20) {
+            if self.bench.ticks % 20 == 0 {
                 self.bench.sample();
             }
             if self.app_time >= secs {
@@ -718,7 +718,7 @@ enum Pending {
 impl App {
     fn maybe_reload_config(&mut self) {
         // Cheap stat once per few seconds lets the settings file be edited while running.
-        if !((self.app_time * 10.0) as u32).is_multiple_of(30) {
+        if ((self.app_time * 10.0) as u32) % 30 != 0 {
             return;
         }
         let m = std::fs::metadata(self.paths.config_file()).and_then(|m| m.modified()).ok();

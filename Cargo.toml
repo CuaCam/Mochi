@@ -25,6 +25,8 @@ all = { level = "warn", priority = -1 }
 too_many_arguments = "allow"
 field_reassign_with_default = "allow"
 needless_range_loop = "allow"
+# `is_multiple_of` needs a newer compiler than our declared minimum.
+manual_is_multiple_of = "allow"
 
 [profile.release]
 opt-level = 3
