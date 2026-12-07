@@ -45,7 +45,8 @@ XWayland session for full movement (see [platform compatibility](docs/PLATFORM_C
 ### Settings
 
 Settings are a TOML file (`mochi paths` prints the location); the running app reloads it within a few seconds.
-There is no graphical settings window yet (see roadmap). Example:
+`mochi-settings` is a graphical settings window and character editor (right-click the character, "Settings...", or run `mochi-settings`).
+It covers every section below plus a live character preview. You can also edit the file by hand. Example:
 
 ```toml
 [general]
@@ -87,7 +88,7 @@ Docs: [Architecture](docs/ARCHITECTURE.md) Â· [Tech stack](docs/TECH_STACK.md) Â
 - Windows and macOS were **not run** on a real desktop (development sandbox is Linux). The Windows build, clippy and the full test suite pass in CI,
   but live window behavior is unverified. macOS is not implemented.
 - Native Wayland (no XWayland) cannot position windows: the character stays where the compositor puts it.
-- No graphical settings/character editor UI yet; customization is via JSON/TOML files and the library API.
+- The settings window was only run under Xvfb (Linux); it is not verified on Windows.
 - No system tray; the context menu on the character is the control surface.
 - Reminders fall inside quiet hours are suppressed by the notification filter (logged, not shown).
 - Changing `character_height` or `active_characters` needs a restart.

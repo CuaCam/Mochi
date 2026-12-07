@@ -33,11 +33,13 @@ jobs:
         if: runner.os == 'Windows'
         run: cargo test --workspace
       - name: Build release
-        run: cargo build --release -p mochi-app
+        run: cargo build --release -p mochi-app -p mochi-settings
       - uses: actions/upload-artifact@v4
         with:
           name: mochi-${{ runner.os }}
           path: |
             target/release/mochi
             target/release/mochi.exe
+            target/release/mochi-settings
+            target/release/mochi-settings.exe
           if-no-files-found: ignore

@@ -2,7 +2,7 @@
 
 ## Data model (`mochi-character`)
 `CharacterDef` (JSON, versioned) = id, name, skin, `Appearance`, `PersonalityDef`.
-`Appearance` = palette (9 colors), hair style, eye style, outfit, accessories (kind, attach point, color, offset, scale),
+`Appearance` = palette (9 colors), hair style (incl. long blunt fringe), eye style (incl. doe), mouth style, shoe style, outfit (incl. oversized hoodie + pleated skirt), accessories (incl. cat clip, neck ribbon, sock bows) (kind, attach point, color, offset, scale),
 proportions (head/body/eye scale, hair volume), render style (outline width, shading, highlight, secondary-motion strength) and an explicit
 back-to-front `layer_order` over 14 `PartId`s (hair back, legs, feet, torso, clothing, arms, head, face, eyes, eyebrows, mouth, hair front, accessories, hands).
 Loading sanitizes ranges and removes duplicate layers; ids are restricted to `[A-Za-z0-9_-]` (no path traversal); files are written atomically.

@@ -1,0 +1,23 @@
+[package]
+name = "mochi-settings"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Mochi settings window and character editor"
+
+[[bin]]
+name = "mochi-settings"
+path = "src/main.rs"
+
+[dependencies]
+mochi-character = { path = "../mochi-character" }
+mochi-anim = { path = "../mochi-anim" }
+mochi-render = { path = "../mochi-render" }
+mochi-core = { path = "../mochi-core" }
+mochi-desktop = { path = "../mochi-desktop" }
+mochi-plugin = { path = "../mochi-plugin" }
+tiny-skia.workspace = true
+eframe = { version = "0.31", default-features = false, features = ["glow", "x11", "wayland", "default_fonts"] }
+
+[lints]
+workspace = true

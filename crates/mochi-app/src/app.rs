@@ -803,6 +803,7 @@ impl App {
         if multi {
             items.push(MenuItem { id: "dismiss", label: "Dismiss this companion".into() });
         }
+        items.push(MenuItem { id: "settings", label: "Settings...".into() });
         items.push(MenuItem { id: "quit", label: "Quit".into() });
         let inst = &mut self.insts[idx];
         let sf = inst.unit * 100.0 / self.cfg.general.character_height;
@@ -868,6 +869,14 @@ impl App {
             }
             "add" => pending.push(Pending::Add),
             "dismiss" => pending.push(Pending::Remove(idx)),
+            "settings" => {
+                // The settings window is a separate binary installed next to this one.
+                let exe = std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join(if cfg!(windows) { "mochi-settings.exe" } else { "mochi-settings" })));
+                let ok = exe.map(|e| std::process::Command::new(e).spawn().is_ok()).unwrap_or(false);
+                if !ok {
+                    self.insts[idx].say("I can't find the settings window (mochi-settings).");
+                }
+            }
             "quit" => self.quit = true,
             _ => {}
         }

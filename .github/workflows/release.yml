@@ -1,0 +1,33 @@
+name: release
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  package:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release -p mochi-app -p mochi-settings
+      - name: Package (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          mkdir dist && cp target/release/mochi target/release/mochi-settings README.md LICENSE dist/
+          tar -czf mochi-${{ github.ref_name }}-linux-x86_64.tar.gz -C dist .
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          mkdir dist
+          cp target/release/mochi.exe,target/release/mochi-settings.exe,README.md,LICENSE dist/
+          Compress-Archive -Path dist/* -DestinationPath mochi-${{ github.ref_name }}-windows-x86_64.zip
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            mochi-*.tar.gz
+            mochi-*.zip
