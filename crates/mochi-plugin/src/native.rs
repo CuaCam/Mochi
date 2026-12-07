@@ -111,14 +111,26 @@ impl NativePlugin {
     /// Start the plugin and complete the handshake. `granted` must come from the grant store.
     pub fn spawn(dir: &Path, manifest: &Manifest, granted: BTreeSet<Permission>) -> Result<NativePlugin, NativeError> {
         let exe = resolve_entry(dir, &manifest.entry)?;
-        let mut child = Proc::new(exe)
-            .current_dir(dir)
-            .env_clear()
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(NativeError::Spawn)?;
+        // Linux reports ETXTBSY ("text file busy") if another thread of this process still has the
+        // freshly written executable open for writing (e.g. an installer copying a plugin); that is
+        // transient, so retry briefly instead of failing the plugin.
+        let mut attempt = 0;
+        let mut child = loop {
+            let r = Proc::new(&exe)
+                .current_dir(dir)
+                .env_clear()
+                .stdin(Stdio::piped())
+                .stdout(Stdio::piped())
+                .stderr(Stdio::null())
+                .spawn();
+            match r {
+                Err(e) if e.raw_os_error() == Some(26) && attempt < 10 => {
+                    attempt += 1;
+                    std::thread::sleep(Duration::from_millis(30));
+                }
+                other => break other.map_err(NativeError::Spawn)?,
+            }
+        };
         let stdout = child.stdout.take().expect("piped");
         let stdin = child.stdin.take().expect("piped");
         let (tx, rx) = mpsc::channel();

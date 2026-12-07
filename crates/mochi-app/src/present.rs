@@ -122,11 +122,12 @@ mod win {
             // SAFETY: `bits` points to w*h*4 bytes owned by the DIB section just ensured above.
             unsafe {
                 let dst = std::slice::from_raw_parts_mut(self.bits, (w * h * 4) as usize);
-                for (d, s) in dst.chunks_exact_mut(4).zip(pm.data().chunks_exact(4)) {
-                    d[0] = s[2];
-                    d[1] = s[1];
-                    d[2] = s[0];
-                    d[3] = s[3];
+                // tiny-skia stores premultiplied RGBA; the DIB wants premultiplied BGRA.
+                for (d, px) in dst.chunks_mut(4).zip(pm.pixels()) {
+                    d[0] = px.blue();
+                    d[1] = px.green();
+                    d[2] = px.red();
+                    d[3] = px.alpha();
                 }
                 let blend = BLENDFUNCTION { BlendOp: AC_SRC_OVER as u8, BlendFlags: 0, SourceConstantAlpha: 255, AlphaFormat: AC_SRC_ALPHA as u8 };
                 let size = SIZE { cx: w, cy: h };
