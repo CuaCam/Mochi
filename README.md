@@ -1,5 +1,7 @@
 # Mochi
 
+![CI](https://github.com/CuaCam/mochi/actions/workflows/ci.yml/badge.svg)
+
 A lightweight, cross-platform desktop companion: an animated anime-chibi character that lives on
 your desktop, walks, sits, sleeps, reacts to you, and helps with small productivity tasks.
 Everything is drawn **by code** (vector paths, no sprite sheets), runs locally, and collects nothing.
@@ -82,8 +84,8 @@ Docs: [Architecture](docs/ARCHITECTURE.md) Â· [Tech stack](docs/TECH_STACK.md) Â
 
 ## Known limitations
 
-- Windows and macOS were **not run** by the author (development sandbox is Linux). Windows code paths compile in CI
-  and have unit tests, but live behavior is unverified. macOS is not implemented.
+- Windows and macOS were **not run** on a real desktop (development sandbox is Linux). The Windows build, clippy and the full test suite pass in CI,
+  but live window behavior is unverified. macOS is not implemented.
 - Native Wayland (no XWayland) cannot position windows: the character stays where the compositor puts it.
 - No graphical settings/character editor UI yet; customization is via JSON/TOML files and the library API.
 - No system tray; the context menu on the character is the control surface.

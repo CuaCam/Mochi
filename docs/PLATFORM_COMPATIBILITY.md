@@ -23,7 +23,7 @@ Real-WM behavior (GNOME, KDE, Cinnamon on Linux Mint) is **unverified**.
 
 ## Windows
 Uses `EnumWindows` (skipping cloaked/tool windows), DWM frame bounds, `GetForegroundWindow`, layered windows via `UpdateLayeredWindow`, `skip_taskbar`.
-CI builds and tests on `windows-latest`; nobody has run the app on a Windows desktop yet. Expect first-run issues; please report them.
+CI (GitHub Actions, `windows-latest`) builds, lints and passes the full test suite including the Windows adapter's unit tests (verified 2026-12-07); nobody has run the app on a real Windows desktop yet, so window behavior is unverified. Expect first-run issues; please report them.
 
 ## macOS strategy
 Architecture is ready: add a `MacAdapter` (CoreGraphics `CGWindowListCopyWindowInfo` for geometry, which needs Screen Recording permission for
