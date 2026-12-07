@@ -51,6 +51,8 @@ fn base(palette: Palette, hair: HairStyle, eyes: EyeStyle, outfit: Outfit, acc: 
         hair_style: hair,
         eye_style: eyes,
         outfit,
+        mouth_style: MouthStyle::Smile,
+        shoe_style: ShoeStyle::Plain,
         accessories: acc,
         proportions: Proportions::default(),
         style: RenderStyle::default(),
@@ -71,9 +73,26 @@ pub fn builtin_skins() -> Vec<Skin> {
         appearance: a,
     };
     vec![
+        mk("mochi", "Mochi (default)", {
+            let mut a = base(
+                pal(0xffeae0, 0x3b2723, 0x4a2f27, 0x9a7260, 0xfaf4ee, 0x2a2024, 0xf6f3f0, 0xff9fae, 0x3a2622),
+                HairStyle::LongBlunt,
+                EyeStyle::Doe,
+                Outfit::OversizedHoodie,
+                vec![
+                    acc(AccessoryKind::CatClip, Attach::HeadLeft, 0xffffff, [0.0, -0.05], 1.0),
+                    acc(AccessoryKind::NeckRibbon, Attach::Neck, 0x2a2024, [0.0, 0.0], 1.0),
+                    acc(AccessoryKind::SockBows, Attach::Legs, 0x2a2024, [0.0, 0.0], 1.0),
+                ],
+            );
+            a.mouth_style = MouthStyle::Cat;
+            a.shoe_style = ShoeStyle::Sneaker;
+            a.style.outline_width = 1.2;
+            a
+        }),
         mk(
-            "mochi",
-            "Mochi (default)",
+            "sakura",
+            "Sakura Twintails",
             base(
                 pal(0xffe6d5, 0xf59ac0, 0x6f8cff, 0xb7f0ff, 0xfff4f8, 0xff7aa8, 0x8a5a7a, 0xff9fb0, 0x5a3350),
                 HairStyle::Twintails,

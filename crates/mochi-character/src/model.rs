@@ -54,6 +54,8 @@ pub enum HairStyle {
     Bob,
     Ponytail,
     LongStraight,
+    /// Very long hair with a blunt fringe and long side locks in front of the shoulders.
+    LongBlunt,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -62,6 +64,8 @@ pub enum EyeStyle {
     Round,
     Sparkle,
     Sleepy,
+    /// Large soft dark eyes with a filled iris and no lash wing.
+    Doe,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -70,6 +74,25 @@ pub enum Outfit {
     Dress,
     Hoodie,
     Sailor,
+    /// Oversized hoodie over a pleated skirt (neck ribbon and chest logo come from the palette/accessories).
+    OversizedHoodie,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MouthStyle {
+    #[default]
+    Smile,
+    /// Tiny "w" cat mouth.
+    Cat,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ShoeStyle {
+    #[default]
+    Plain,
+    Sneaker,
 }
 
 /// Anchor on the animated skeleton that an accessory follows.
@@ -81,6 +104,8 @@ pub enum Attach {
     HeadRight,
     Neck,
     Waist,
+    /// Top of the socks, just under the skirt.
+    Legs,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -92,6 +117,12 @@ pub enum AccessoryKind {
     Scarf,
     Ahoge,
     Bow,
+    /// Small cat-face hair clip.
+    CatClip,
+    /// Bow with long tails at the collar.
+    NeckRibbon,
+    /// Small bows on both socks.
+    SockBows,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -159,6 +190,10 @@ pub struct Appearance {
     pub hair_style: HairStyle,
     pub eye_style: EyeStyle,
     pub outfit: Outfit,
+    #[serde(default)]
+    pub mouth_style: MouthStyle,
+    #[serde(default)]
+    pub shoe_style: ShoeStyle,
     #[serde(default)]
     pub accessories: Vec<Accessory>,
     #[serde(default)]

@@ -49,6 +49,12 @@ pub struct Shapes {
     pub scarf_tail: Path,
     pub ahoge: Path,
     pub clip_bar: Path,
+    pub side_locks: Option<Path>,
+    pub strands_front: Option<Path>,
+    pub strands_back: Option<Path>,
+    pub torso_big: Path,
+    pub skirt_pleat: Path,
+    pub ribbon_strap: Path,
 }
 
 pub fn build(a: &Appearance) -> Shapes {
@@ -113,12 +119,41 @@ pub fn build(a: &Appearance) -> Shapes {
                 Z,
             ]));
         }
+        HairStyle::LongBlunt => {
+            hair_long_back = Some(path(&[
+                M(-30.0 * vol, -4.0),
+                C(-34.0 * vol, 14.0, -35.0 * vol, 34.0, -33.0 * vol, 44.0),
+                Q(-28.0 * vol, 51.0, -21.0 * vol, 46.0),
+                Q(-11.0, 52.0, 0.0, 47.0),
+                Q(11.0, 52.0, 21.0 * vol, 46.0),
+                Q(28.0 * vol, 51.0, 33.0 * vol, 44.0),
+                C(35.0 * vol, 34.0, 34.0 * vol, 14.0, 30.0 * vol, -4.0),
+                Z,
+            ]));
+        }
         HairStyle::Bob => {}
     }
 
     // Fringe + side locks as one silhouette. Tips and notches give the hairline rhythm.
     let w = vol.max(0.9);
-    let hair_front = path(&[
+    let blunt = a.hair_style == HairStyle::LongBlunt;
+    let hair_front = if blunt {
+        // Straight, slightly wavy fringe that stops at the lash line.
+        path(&[
+            M(-31.0 * w, -2.0),
+            C(-32.0 * w, -22.0, -21.0 * vol, -33.0 * vol, 0.0, -33.0 * vol),
+            C(21.0 * vol, -33.0 * vol, 32.0 * w, -22.0, 31.0 * w, -2.0),
+            Q(32.0 * w, 8.0, 29.0 * w, 14.0),
+            Q(24.0 * w, 8.0, 22.0 * w, -1.5),
+            Q(16.0, -0.5, 10.0, -2.5),
+            Q(4.0, -0.5, -2.0, -2.8),
+            Q(-8.0, -0.6, -14.0, -2.4),
+            Q(-19.0, -0.8, -22.0 * w, -1.5),
+            Q(-24.0 * w, 8.0, -29.0 * w, 14.0),
+            Q(-32.0 * w, 8.0, -31.0 * w, -2.0),
+            Z,
+        ])
+    } else { path(&[
         M(-30.0 * w, -2.0),
         C(-31.0 * w, -22.0, -21.0 * vol, -33.0 * vol, 0.0, -33.0 * vol),
         C(21.0 * vol, -33.0 * vol, 31.0 * w, -22.0, 30.0 * w, -2.0),
@@ -135,7 +170,58 @@ pub fn build(a: &Appearance) -> Shapes {
         Q(-23.0 * w, 11.0, -27.0 * w, 17.0),
         Q(-31.0 * w, 9.0, -30.0 * w, -2.0),
         Z,
+    ]) };
+    let side_locks = blunt.then(|| {
+        let r = |sg: f32| {
+            vec![
+                M(sg * 25.0 * w, -4.0),
+                C(sg * 30.0 * w, 8.0, sg * 33.0 * w, 24.0, sg * 32.0 * w, 38.0),
+                Q(sg * 30.0 * w, 45.0, sg * 27.0 * w, 39.0),
+                C(sg * 26.5 * w, 28.0, sg * 25.0 * w, 18.0, sg * 21.0 * w, 8.0),
+                Z,
+            ]
+        };
+        let mut v = r(1.0);
+        v.extend(r(-1.0));
+        path(&v)
+    });
+    let strands_front = blunt.then(|| {
+        let mut v = Vec::new();
+        for x in [-22.0f32, -15.0, -8.0, -2.0, 4.0, 10.0, 17.0, 23.0] {
+            v.push(M(x * 0.8, -31.0));
+            v.push(Q(x * 1.05, -17.0, x, -4.0));
+        }
+        path(&v)
+    });
+    let strands_back = blunt.then(|| {
+        let mut v = Vec::new();
+        for x in [-26.0f32, -19.0, -12.0, -6.0, 6.0, 12.0, 19.0, 26.0] {
+            v.push(M(x, 4.0));
+            v.push(Q(x * 1.0, 24.0, x * 0.98, 40.0));
+        }
+        path(&v)
+    });
+    let torso_big = path(&[
+        M(-9.5, -36.0),
+        Q(-13.5, -27.0, -13.5, -16.5),
+        Q(0.0, -13.0, 13.5, -16.5),
+        Q(13.5, -27.0, 9.5, -36.0),
+        Q(0.0, -39.5, -9.5, -36.0),
+        Z,
     ]);
+    // Pleated mini skirt with a scalloped hem.
+    let skirt_pleat = path(&[
+        M(-11.5, -22.0),
+        Q(0.0, -20.0, 11.5, -22.0),
+        Q(17.0, -17.0, 18.5, -11.5),
+        Q(14.0, -9.5, 9.5, -11.0),
+        Q(4.7, -9.0, 0.0, -10.8),
+        Q(-4.7, -9.0, -9.5, -11.0),
+        Q(-14.0, -9.5, -18.5, -11.5),
+        Q(-17.0, -17.0, -11.5, -22.0),
+        Z,
+    ]);
+    let ribbon_strap = path(&[M(-1.3, 0.0), L(-2.4, 15.0), L(-0.5, 13.0), L(1.0, 15.5), L(1.4, 0.0), Z]);
     let hair_sheen = path(&[M(-17.0, -23.0), Q(0.0, -30.0, 17.0, -23.0)]);
 
     let torso = path(&[
@@ -189,5 +275,11 @@ pub fn build(a: &Appearance) -> Shapes {
         scarf_tail,
         ahoge,
         clip_bar,
+        side_locks,
+        strands_front,
+        strands_back,
+        torso_big,
+        skirt_pleat,
+        ribbon_strap,
     }
 }
