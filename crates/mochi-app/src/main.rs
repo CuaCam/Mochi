@@ -2,6 +2,7 @@
 
 mod app;
 mod bench;
+mod plugins;
 mod present;
 mod runner;
 mod text;
@@ -15,6 +16,7 @@ mochi - a lightweight desktop companion
 USAGE:
     mochi [OPTIONS]
     mochi remind <minutes> <text...>   Add a reminder (picked up by the running app)
+    mochi plugin list|allow <id> [--yes]|revoke <id>   Manage plugins
     mochi paths                        Print where configuration and data live
     mochi capabilities                 Print what this desktop supports
 
@@ -69,6 +71,7 @@ fn main() {
             return;
         }
         Some("capabilities") => return app::print_capabilities(),
+        Some("plugin") => return plugins::cli(&paths, &args[1..]),
         Some("remind") => return app::cli_remind(&paths, &args[1..]),
         Some("--reset-settings") => {
             let mut cfg = Config::default();

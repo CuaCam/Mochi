@@ -58,6 +58,7 @@ impl Bench {
         }
         let names = ["active", "idle", "sleeping", "background", "interactive"];
         let parts: Vec<String> = names.iter().zip(self.per_state).map(|(n, c)| format!("{n}={c}")).collect();
-        out + &format!("bench: ticks_by_state {}\n", parts.join(" "))
+        out.push_str(&format!("bench: ticks_by_state {}\n", parts.join(" ")));
+        out
     }
 }

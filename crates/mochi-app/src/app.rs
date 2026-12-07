@@ -192,6 +192,7 @@ struct App {
     bench: Bench,
     bench_started: bool,
     screenshot_done: bool,
+    plugins: crate::plugins::PluginHost,
     pending: Vec<Pending>,
     quit: bool,
 }
@@ -284,6 +285,7 @@ pub fn run(paths: AppPaths, cli: Cli) -> Result<(), String> {
         bench: Bench::default(),
         bench_started: false,
         screenshot_done: false,
+        plugins: Default::default(),
         pending: Vec::new(),
         quit: false,
     };
@@ -890,6 +892,23 @@ impl App {
         let _ = std::fs::write(self.paths.reminders_file(), self.reminders.to_json());
     }
 
+    fn dispatch_plugin_event(&mut self, idx: usize, name: &str) {
+        use crate::plugins::Effect;
+        for fx in self.plugins.event(name) {
+            let i = &mut self.insts[idx];
+            match fx {
+                Effect::Say(t) => i.say(&t),
+                Effect::Gesture(g) => {
+                    let _ = i.anim.play_gesture(g);
+                }
+                Effect::Expression(e) => {
+                    i.anim.set_expression(e);
+                    i.expr_timer = 3.0;
+                }
+            }
+        }
+    }
+
     fn find(&self, id: WindowId) -> Option<usize> {
         self.insts.iter().position(|i| i.window.id() == id)
     }
@@ -930,6 +949,10 @@ impl ApplicationHandler for App {
         if self.cli.bench.is_none() {
             println!("mochi running on {:?}; {} companion(s). Right-click a companion for the menu.", self.env, self.insts.len());
         }
+        if self.cfg.privacy.plugins_enabled {
+            self.plugins = crate::plugins::PluginHost::load(&self.paths);
+            log::info!("{} plugin(s) loaded", self.plugins.len());
+        }
         self.last_tick = Instant::now();
         self.next_tick = Instant::now();
     }
@@ -937,6 +960,7 @@ impl ApplicationHandler for App {
     fn window_event(&mut self, el: &ActiveEventLoop, id: WindowId, ev: WinEvent) {
         let Some(idx) = self.find(id) else { return };
         let mut pending = Vec::new();
+        let mut plugin_event: Option<&str> = None;
         match ev {
             WinEvent::CloseRequested => self.quit = true,
             WinEvent::RedrawRequested => {
@@ -1001,6 +1025,7 @@ impl ApplicationHandler for App {
                         if i.runner.is_asleep() || i.posture() == Posture::Sitting {
                             i.wake_requested = true;
                         }
+                        plugin_event = Some("click");
                         let g = if i.behavior.dynamics.affection > 0.5 { Gesture::Happy } else { Gesture::Surprise };
                         let _ = i.anim.play_gesture(g);
                         i.anim.set_expression(if g == Gesture::Happy { Expression::Happy } else { Expression::Surprised });
@@ -1013,6 +1038,9 @@ impl ApplicationHandler for App {
         }
         for p in pending {
             self.pending_push(p);
+        }
+        if let Some(name) = plugin_event {
+            self.dispatch_plugin_event(idx, name);
         }
         let _ = el;
     }
