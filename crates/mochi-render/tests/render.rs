@@ -130,3 +130,28 @@ fn write_contact_sheets_for_manual_review() {
     }
     sheet.save_png(format!("{dir}/expressions.png")).unwrap();
 }
+
+#[test]
+fn sprite_head_tilt_and_blink_change_pixels_without_leaving_the_canvas() {
+    let def = presets().remove(0);
+    assert!(def.appearance.sprite.is_some(), "default character is the illustrated sprite");
+    let mut r = Renderer::new();
+    let mut c = AnimController::new(3);
+    let mut f = advance(&mut c, 0.3);
+    let draw = |r: &mut Renderer, f: &mochi_anim::Frame| {
+        let mut pm = Pixmap::new(400, 340).unwrap();
+        r.render(&mut pm, &def.appearance, f, view(400, 340));
+        pm
+    };
+    let open = draw(&mut r, &f);
+    f.pose.eye_open_l = 0.0;
+    f.pose.eye_open_r = 0.0;
+    let blink = draw(&mut r, &f);
+    assert_ne!(open.data(), blink.data(), "blink must be visible");
+    f.pose.eye_open_l = 1.0;
+    f.pose.eye_open_r = 1.0;
+    f.pose.head_tilt = 0.15;
+    let tilted = draw(&mut r, &f);
+    assert_ne!(open.data(), tilted.data(), "head tilt must move the head");
+    assert!(alpha_count(&tilted) > 5000);
+}

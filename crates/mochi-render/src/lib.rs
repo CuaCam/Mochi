@@ -7,6 +7,8 @@
 mod draw;
 mod parts;
 mod renderer;
+mod sprite;
+mod sprite_mochi;
 mod shapes;
 
 pub use renderer::{hit_test, Renderer, View};

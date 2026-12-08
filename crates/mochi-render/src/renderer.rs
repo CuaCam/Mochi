@@ -1,11 +1,12 @@
 use crate::parts::{self, Rig};
 use crate::shapes::{self, Shapes, HEAD_CENTER, HIP_PIVOT, NECK_IN_HEAD};
+use crate::sprite::SpriteSet;
+use crate::sprite_mochi;
 use mochi_anim::Frame;
+use mochi_character::Rgb;
 use mochi_character::{Appearance, PartId};
 use std::collections::HashMap;
 use tiny_skia::{Color, FilterQuality, Pixmap, PixmapPaint, Transform};
-
-static SPRITE_MOCHI: &[u8] = include_bytes!("../../../assets/sprites/mochi.png");
 
 /// Height of an illustrated sprite in character units (the vector figure is 100).
 const SPRITE_HEIGHT_UNITS: f32 = 118.0;
@@ -20,7 +21,7 @@ pub struct View {
 
 pub struct Renderer {
     cache: Option<Shapes>,
-    sprites: HashMap<String, Option<Pixmap>>,
+    sprites: HashMap<String, Option<SpriteSet>>,
 }
 
 impl Default for Renderer {
@@ -50,50 +51,100 @@ impl Renderer {
         self.cache = None;
     }
 
-    fn sprite(&mut self, name: &str) -> Option<&Pixmap> {
+    fn sprite(&mut self, name: &str) -> Option<&SpriteSet> {
         self.sprites
             .entry(name.to_string())
             .or_insert_with(|| match name {
-                "mochi" => Pixmap::decode_png(SPRITE_MOCHI).ok(),
+                "mochi" => SpriteSet::from_png_layers(&sprite_mochi::LAYERS),
                 _ => None,
             })
             .as_ref()
     }
 
-    /// Illustrated sprite: whole-body motion only (bob, squash, lean, sway, turn);
-    /// the eyes are redrawn closed over the artwork for blinks and sleep.
+    /// Layered illustrated sprite: the head nods/tilts about the neck, side hair and
+    /// skirt sway on their own, eyes close for blinks and the mouth opens when talking.
     fn render_sprite(&mut self, pm: &mut Pixmap, name: &str, a: &Appearance, f: &Frame, view: View) -> bool {
-        let Some(sp) = self.sprite(name) else { return false };
-        let (sw, sh) = (sp.width() as f32, sp.height() as f32);
+        let Some(set) = self.sprite(name) else { return false };
         let pose = &f.pose;
+        let sm = a.style.secondary_motion;
+        let lying = (pose.root_rot.abs() / 1.4).clamp(0.0, 1.0);
+        let k = SPRITE_HEIGHT_UNITS * a.proportions.body_scale * (1.0 - 0.3 * lying) / sprite_mochi::HEIGHT;
         let turn = f.facing.signum() * f.facing.abs().max(MIN_TURN_SCALE);
-        let lying = (f.pose.root_rot.abs() / 1.4).clamp(0.0, 1.0);
-        let k = SPRITE_HEIGHT_UNITS * a.proportions.body_scale * (1.0 - 0.3 * lying) / sh;
         let squash = pose.squash.max(0.5);
-        let sway = f.secondary.skirt * 0.12 * a.style.secondary_motion + f.secondary.hair_back * 0.1 * a.style.secondary_motion - pose.head_tilt * 0.6;
+        let sway = (f.secondary.skirt * 0.05 * sm - pose.head_tilt * 0.15).clamp(-0.05, 0.05);
         let mut ts = Transform::from_translate(view.origin[0], view.origin[1])
             .pre_scale(view.scale * turn, view.scale)
             .pre_translate(pose.root[0] * 100.0, pose.root[1] * 100.0)
             .pre_scale(1.0 / squash.sqrt(), squash);
         ts = ts.pre_rotate_at((pose.root_rot + pose.lean).to_degrees(), 0.0, -SPRITE_HEIGHT_UNITS * 0.15);
         ts = ts.pre_concat(Transform::from_row(1.0, 0.0, sway, 1.0, 0.0, 0.0));
-        ts = ts.pre_translate(-sw * k / 2.0, -sh * k).pre_scale(k, k);
+        ts = ts.pre_translate(-sprite_mochi::WIDTH * k / 2.0, -sprite_mochi::HEIGHT * k).pre_scale(k, k);
+
+        let (lvl, layers) = set.level_for(view.scale * k * turn.abs().max(0.3));
         let paint = PixmapPaint { quality: FilterQuality::Bicubic, ..PixmapPaint::default() };
-        let sp = self.sprites.get(name).and_then(|p| p.as_ref()).expect("sprite loaded");
-        pm.draw_pixmap(0, 0, sp.as_ref(), &paint, ts, None);
-        // Closed eyes: cover the open eyes with skin and draw a lash curve.
-        let open = (pose.eye_open_l + pose.eye_open_r) * 0.5;
-        if open < 0.5 {
-            let (skin, lash) = (a.palette.skin, a.palette.outline);
-            for (cx, cy) in [(0.395, 0.243), (0.725, 0.238)] {
-                let (x, y) = (cx * sw, cy * sh);
-                let patch = crate::draw::ellipse(x, y + 1.0, 0.072 * sw, 0.034 * sh);
-                crate::draw::fill(pm, &patch, ts, skin, 1.0);
-                let arc = crate::draw::path(&[crate::draw::Seg::M(x - 0.06 * sw, y), crate::draw::Seg::Q(x, y + 0.03 * sh, x + 0.06 * sw, y)]);
-                crate::draw::stroke(pm, &arc, ts, lash, 3.0, 1.0);
+        let unit = (1u32 << lvl) as f32;
+
+        // Transforms in full-size sprite pixels.
+        let nod = pose.head_nod * 100.0 / k;
+        let tilt = pose.head_tilt.clamp(-0.2, 0.2).to_degrees();
+        let (nx, ny) = sprite_mochi::NECK;
+        let head_ts = ts.pre_translate(0.0, nod).pre_rotate_at(tilt, nx, ny);
+        let hair_l = (f.secondary.hair_l * sm * 0.5).clamp(-0.08, 0.08).to_degrees();
+        let hair_r = (f.secondary.hair_r * sm * 0.5).clamp(-0.08, 0.08).to_degrees();
+        let ks = (f.secondary.skirt * 0.3 * sm).clamp(-0.12, 0.12);
+        let top = sprite_mochi::SKIRT_TOP;
+
+        for (i, layer) in layers.iter().enumerate() {
+            let (ox, oy) = set.origins[i];
+            let base = match layer.name {
+                "head" => head_ts,
+                "hair_l" => ts.pre_rotate_at(hair_l, sprite_mochi::HAIR_L_PIVOT.0, sprite_mochi::HAIR_L_PIVOT.1),
+                "hair_r" => ts.pre_rotate_at(hair_r, sprite_mochi::HAIR_R_PIVOT.0, sprite_mochi::HAIR_R_PIVOT.1),
+                "skirt" => ts.pre_concat(Transform::from_row(1.0, 0.0, ks, 1.0, -ks * top, 0.0)),
+                _ => ts,
+            };
+            pm.draw_pixmap(0, 0, layer.pm.as_ref(), &paint, base.pre_translate(ox, oy).pre_scale(unit, unit), None);
+            if layer.name == "head" {
+                Self::face_overlays(pm, head_ts, a, f);
             }
         }
         true
+    }
+
+    fn face_overlays(pm: &mut Pixmap, ts: Transform, a: &Appearance, f: &Frame) {
+        use crate::draw::{ellipse, fill, path, stroke, Seg};
+        let pose = &f.pose;
+        let skin = Rgb(sprite_mochi::SKIN.0, sprite_mochi::SKIN.1, sprite_mochi::SKIN.2);
+        let lash = Rgb(70, 42, 40);
+        for (i, (cx, cy, rx, ry, tilt)) in sprite_mochi::EYES.iter().enumerate() {
+            let open = if i == 0 { pose.eye_open_l } else { pose.eye_open_r };
+            if open >= 0.55 {
+                continue;
+            }
+            // Eyelid: skin over the eye, with a lash curve; half closed shows a lower lid.
+            let t = ts.pre_rotate_at(tilt.to_degrees(), *cx, *cy);
+            let cover = 1.0 - (open / 0.55).clamp(0.0, 1.0);
+            let patch = ellipse(*cx, *cy, rx * 1.05, ry * 1.5);
+            fill(pm, &patch, t, skin, 0.35 + 0.65 * cover);
+            if cover > 0.6 {
+                let arc = path(&[Seg::M(cx - rx * 0.95, *cy), Seg::Q(*cx, cy + ry * 0.9, cx + rx * 0.95, *cy)]);
+                stroke(pm, &arc, t, lash, ry * 0.22, 1.0);
+            }
+        }
+        if pose.mouth_open > 0.15 {
+            let (mx, my) = sprite_mochi::MOUTH;
+            let w = 7.0 + pose.mouth_open * 5.0;
+            let h = 2.0 + pose.mouth_open * 9.0;
+            fill(pm, &ellipse(mx, my, 9.0, 4.0), ts, skin, 1.0);
+            fill(pm, &ellipse(mx, my + h * 0.4, w, h), ts, Rgb(112, 40, 52), 1.0);
+            fill(pm, &ellipse(mx, my + h * 0.8, w * 0.6, h * 0.35), ts, Rgb(240, 120, 135), 1.0);
+        }
+        let blush = ((pose.blush - 0.35) * 0.9).clamp(0.0, 0.6);
+        if blush > 0.02 {
+            for (bx, by) in sprite_mochi::CHEEKS {
+                fill(pm, &ellipse(bx, by, 22.0, 11.0), ts, a.palette.blush, blush);
+            }
+        }
     }
 
     pub fn render(&mut self, pm: &mut Pixmap, a: &Appearance, f: &Frame, view: View) {

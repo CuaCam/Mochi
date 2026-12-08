@@ -284,7 +284,7 @@ impl SettingsApp {
         let a = &mut c.appearance;
         let mut ch = false;
         if a.sprite.is_some() {
-            ui.label("This character uses the illustrated Mochi artwork, which moves as one piece. The controls below only affect the vector look.");
+            ui.label("This character uses the illustrated Mochi artwork (head, hair and skirt animate; arms and legs do not). The controls below only affect the vector look.");
             if ui.button("Switch to the editable vector look").clicked() {
                 a.sprite = None;
                 ch = true;
