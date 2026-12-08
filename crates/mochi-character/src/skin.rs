@@ -57,11 +57,30 @@ fn base(palette: Palette, hair: HairStyle, eyes: EyeStyle, outfit: Outfit, acc: 
         proportions: Proportions::default(),
         style: RenderStyle::default(),
         layer_order: default_layer_order(),
+        sprite: None,
     }
 }
 
 fn acc(kind: AccessoryKind, attach: Attach, color: u32, offset: [f32; 2], scale: f32) -> Accessory {
     Accessory { kind, attach, color: Rgb((color >> 16) as u8, (color >> 8) as u8, color as u8), offset, scale }
+}
+
+fn mochi_vector() -> Appearance {
+    let mut a = base(
+        pal(0xffeee6, 0x3b2723, 0x3a2520, 0x8a5f50, 0xfaf4ee, 0x2a2024, 0xf6f3f0, 0xff9fae, 0x55372f),
+        HairStyle::LongBlunt,
+        EyeStyle::Doe,
+        Outfit::OversizedHoodie,
+        vec![
+            acc(AccessoryKind::CatClip, Attach::HeadLeft, 0xffffff, [0.0, -0.05], 1.0),
+            acc(AccessoryKind::NeckRibbon, Attach::Neck, 0x2a2024, [0.0, 0.0], 1.0),
+            acc(AccessoryKind::SockBows, Attach::Legs, 0x2a2024, [0.0, 0.0], 1.0),
+        ],
+    );
+    a.mouth_style = MouthStyle::Cat;
+    a.shoe_style = ShoeStyle::Sneaker;
+    a.style.outline_width = 0.7; a.proportions.head_scale = 0.92;
+    a
 }
 
 pub fn builtin_skins() -> Vec<Skin> {
@@ -74,22 +93,11 @@ pub fn builtin_skins() -> Vec<Skin> {
     };
     vec![
         mk("mochi", "Mochi (default)", {
-            let mut a = base(
-                pal(0xffeae0, 0x3b2723, 0x4a2f27, 0x9a7260, 0xfaf4ee, 0x2a2024, 0xf6f3f0, 0xff9fae, 0x3a2622),
-                HairStyle::LongBlunt,
-                EyeStyle::Doe,
-                Outfit::OversizedHoodie,
-                vec![
-                    acc(AccessoryKind::CatClip, Attach::HeadLeft, 0xffffff, [0.0, -0.05], 1.0),
-                    acc(AccessoryKind::NeckRibbon, Attach::Neck, 0x2a2024, [0.0, 0.0], 1.0),
-                    acc(AccessoryKind::SockBows, Attach::Legs, 0x2a2024, [0.0, 0.0], 1.0),
-                ],
-            );
-            a.mouth_style = MouthStyle::Cat;
-            a.shoe_style = ShoeStyle::Sneaker;
-            a.style.outline_width = 1.2;
+            let mut a = mochi_vector();
+            a.sprite = Some("mochi".into());
             a
         }),
+        mk("mochi-vector", "Mochi (vector, fully animated)", mochi_vector()),
         mk(
             "sakura",
             "Sakura Twintails",

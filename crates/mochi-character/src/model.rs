@@ -203,6 +203,10 @@ pub struct Appearance {
     /// Back-to-front draw order. Parts missing from the list are not drawn.
     #[serde(default = "default_layer_order")]
     pub layer_order: Vec<PartId>,
+    /// Name of a built-in illustrated sprite. When set, the renderer draws the sprite
+    /// (with whole-body motion) instead of the procedural vector parts.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sprite: Option<String>,
 }
 
 pub fn default_layer_order() -> Vec<PartId> {

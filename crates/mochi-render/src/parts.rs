@@ -68,7 +68,7 @@ pub fn legs(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
         for acc in a.accessories.iter().filter(|x| x.kind == AccessoryKind::SockBows) {
             let ts = rig.feet.pre_translate(hip.0 + (ankle.0 - hip.0) * 0.7 + side * 3.0, hip.1 + (ankle.1 - hip.1) * 0.7).pre_scale(0.3 * acc.scale, 0.3 * acc.scale);
             for s in [-1.0f32, 1.0] {
-                shape(pm, &sh_bow().0, ts.pre_scale(s, 1.0), acc.color, a.palette.outline, rig.ow * 2.2);
+                shape(pm, &sh_bow().0, ts.pre_scale(s, 1.0), acc.color, a.palette.outline, rig.ow * 1.3);
             }
         }
     }
@@ -149,13 +149,13 @@ pub fn clothing(pm: &mut Pixmap, a: &Appearance, sh: &Shapes, f: &Frame, rig: &R
             fill_vgrad(pm, &sh.skirt_pleat, skirt_ts, pal.outfit_accent.lighten(0.08), pal.outfit_accent.darken(0.12), -22.0, -8.0);
             stroke(pm, &sh.skirt_pleat, skirt_ts, pal.outline, rig.ow, 1.0);
             for x in [-9.0f32, -4.5, 0.0, 4.5, 9.0] {
-                let p = line(x * 0.8, -19.5, x * 1.8, -11.5);
+                let p = line(x * 0.8, -19.5, x * 1.8, -13.8);
                 stroke(pm, &p, skirt_ts, pal.outfit_accent.lighten(0.25), 0.6, 0.45);
             }
             // The hoodie body hangs over the skirt waist.
             fill_vgrad(pm, &sh.torso_big, rig.body, pal.outfit, pal.outfit.darken(a.style.shading), -38.0, -14.0);
             stroke(pm, &sh.torso_big, rig.body, pal.outline, rig.ow, 1.0);
-            let hem = line(-12.6, -17.2, 12.6, -17.2);
+            let hem = line(-12.6, -19.2, 12.6, -19.2);
             stroke(pm, &hem, rig.body, pal.outfit.darken(0.1), 1.8, 0.8);
             shape(pm, &sh.hood, rig.body, pal.outfit.darken(0.05), pal.outline, rig.ow);
             let inner = line(-9.0, -35.5, 9.0, -35.5);
@@ -276,14 +276,14 @@ pub fn head(pm: &mut Pixmap, a: &Appearance, sh: &Shapes, rig: &Rig) {
 pub fn face(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
     let pal = &a.palette;
     let shadow = ellipse(0.0, -4.0, 24.0, 7.0);
-    fill(pm, &shadow, rig.head, pal.skin.darken(0.3), 0.22);
+    fill(pm, &shadow, rig.head, pal.skin.mix(pal.blush, 0.4).darken(0.12), 0.12);
     let strength = (0.28 + 0.6 * f.pose.blush).min(1.0);
     for s in [-1.0f32, 1.0] {
-        let b = ellipse(s * 19.5, 13.5, 6.4, 3.5);
+        let b = ellipse(s * 17.5, 14.5, 6.0, 3.3);
         fill(pm, &b, rig.head, pal.blush, strength);
         for i in 0..3 {
-            let x = s * (17.0 + i as f32 * 2.3);
-            let l = line(x - 0.9, 14.8, x + 0.6, 12.2);
+            let x = s * (15.0 + i as f32 * 2.3);
+            let l = line(x - 0.9, 15.8, x + 0.6, 13.2);
             stroke(pm, &l, rig.head, pal.blush.darken(0.12), 0.6, strength * 0.9);
         }
     }
@@ -295,11 +295,11 @@ pub fn eyes(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
     let pal = &a.palette;
     let scale = a.proportions.eye_scale;
     for (s, open) in [(-1.0f32, f.pose.eye_open_l), (1.0, f.pose.eye_open_r)] {
-        let cx = s * 12.8;
-        let cy = 7.0;
+        let cx = s * if a.eye_style == EyeStyle::Doe { 11.0 } else { 12.8 };
+        let cy = if a.eye_style == EyeStyle::Doe { 4.5 } else { 7.0 };
         let doe0 = a.eye_style == EyeStyle::Doe;
-        let rx = if doe0 { 7.6 } else { 8.8 } * scale;
-        let mut ry = if doe0 { 9.6 } else { 11.0 } * scale;
+        let rx = if doe0 { 7.2 } else { 8.8 } * scale;
+        let mut ry = if doe0 { 10.4 } else { 11.0 } * scale;
         let (mut cy, mut open) = (cy, open);
         if a.eye_style == EyeStyle::Sleepy {
             ry *= 0.78;
@@ -328,7 +328,7 @@ pub fn eyes(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
         let k = if doe { 1.0 } else { 0.84 };
         let iris = ellipse(ix, iy, rx * k, h * (k + 0.06).min(1.0));
         if doe {
-            fill_vgrad(pm, &iris, rig.head, pal.iris.darken(0.1), pal.iris.lighten(0.12), iy - h, iy + h);
+            fill_vgrad(pm, &iris, rig.head, pal.iris.darken(0.2), pal.iris.lighten(0.22), iy - h, iy + h);
         } else {
             fill_vgrad(pm, &iris, rig.head, pal.iris.darken(0.45), pal.iris.lighten(0.08), iy - h * 0.9, iy + h * 0.9);
         }
@@ -339,7 +339,7 @@ pub fn eyes(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
 
         let hi = a.style.highlight;
         let hr = if doe { 0.4 } else { 0.3 };
-        let big = ellipse(ix - rx * 0.3, iy - h * 0.36, rx * hr, rx * hr);
+        let big = ellipse(ix - rx * 0.3, iy - h * 0.42, rx * hr, rx * hr * 0.95);
         fill(pm, &big, rig.head, Rgb(255, 255, 255), if doe { 1.0 } else { 0.55 + 0.45 * hi });
         let small = ellipse(ix + rx * 0.34, iy + h * 0.3, rx * 0.14, rx * 0.14);
         fill(pm, &small, rig.head, Rgb(255, 255, 255), if doe { 1.0 } else { 0.5 + 0.5 * hi });
@@ -381,7 +381,7 @@ pub fn eyebrows(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
 pub fn mouth(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
     let pal = &a.palette;
     let (open, smile) = (f.pose.mouth_open, f.pose.mouth_smile);
-    let y = 18.0;
+    let y = if a.mouth_style == MouthStyle::Cat { 17.0 } else { 18.0 };
     if open > 0.12 {
         let w = 2.6 + open * 2.6 + smile.max(0.0) * 1.2;
         let h = 0.9 + open * 5.4;
@@ -426,7 +426,7 @@ pub fn hair_front(pm: &mut Pixmap, a: &Appearance, sh: &Shapes, f: &Frame, rig: 
         stroke(pm, st, ts, pal.hair.lighten(0.3), 0.6, 0.35);
     }
     // Light band across the crown ("angel ring").
-    stroke(pm, &sh.hair_sheen, ts, pal.hair.lighten(0.65), 2.6, 0.55 * a.style.highlight + 0.1);
+    stroke(pm, &sh.hair_sheen, ts, pal.hair.lighten(0.65), if sh.strands_front.is_some() { 1.8 } else { 2.6 }, 0.55 * a.style.highlight + 0.1);
 }
 
 pub fn accessories(pm: &mut Pixmap, a: &Appearance, sh: &Shapes, f: &Frame, rig: &Rig) {

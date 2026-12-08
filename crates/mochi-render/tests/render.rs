@@ -62,7 +62,7 @@ fn every_base_state_and_gesture_renders_inside_the_canvas() {
 #[test]
 fn removing_a_layer_changes_the_output() {
     let mut r = Renderer::new();
-    let def = presets().remove(0);
+    let def = mochi_character::presets::from_skin("v", "v", "mochi-vector", Default::default());
     let mut c = AnimController::new(1);
     let f = advance(&mut c, 0.2);
     let mut full = Pixmap::new(400, 340).unwrap();

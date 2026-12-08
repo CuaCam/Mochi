@@ -283,6 +283,13 @@ impl SettingsApp {
         let Some(c) = self.chars.get_mut(self.sel) else { return };
         let a = &mut c.appearance;
         let mut ch = false;
+        if a.sprite.is_some() {
+            ui.label("This character uses the illustrated Mochi artwork, which moves as one piece. The controls below only affect the vector look.");
+            if ui.button("Switch to the editable vector look").clicked() {
+                a.sprite = None;
+                ch = true;
+            }
+        }
         ui.collapsing("Style", |ui| {
             ch |= combo(ui, "Hair", &mut a.hair_style, &[(HairStyle::LongBlunt, "Long, blunt fringe"), (HairStyle::LongStraight, "Long straight"), (HairStyle::Twintails, "Twintails"), (HairStyle::Ponytail, "Ponytail"), (HairStyle::Bob, "Bob")]);
             ch |= combo(ui, "Eyes", &mut a.eye_style, &[(EyeStyle::Doe, "Doe (round, dark)"), (EyeStyle::Round, "Round"), (EyeStyle::Sparkle, "Sparkle"), (EyeStyle::Sleepy, "Sleepy")]);

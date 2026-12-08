@@ -26,3 +26,9 @@ An optional asset pipeline for external SVG is *not* implemented.
 - Expression layer (8 expressions) blended smoothly, blinking with occasional double blinks, look-at layer, facing turn animation.
 - Secondary motion: damped springs for hair, tails, bangs, skirt, ribbon, ahoge, scarf, driven by body acceleration, with a dead-zone so idle breathing does not wake the CPU.
 Adding a clip = add a `BaseState`/`Gesture` variant, its table entries and a `sample` arm; tests enforce loop seams, rest-pose start/end and transition reachability.
+
+## Illustrated sprites
+
+`Appearance::sprite` (optional) names a built-in illustrated sprite. The default "Mochi" skin uses the character sheet artwork supplied by the project owner
+(`assets/sprites/mochi.png`, background removed). Sprites move as one piece (bob, squash, lean, sway, turn); eyes are redrawn closed for blinks/sleep.
+Per-part animation (arms, gestures, expressions) is only available on the vector look (`mochi-vector` skin), which is fully editable.
