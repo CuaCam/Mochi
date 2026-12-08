@@ -10,6 +10,8 @@ use tiny_skia::*;
 /// Transforms and per-frame constants shared by all parts.
 pub struct Rig {
     pub body: Transform,
+    /// Body transform lifted so the torso sits on the longer legs.
+    pub up: Transform,
     /// Body transform with root-bob compensation so feet stay planted.
     pub feet: Transform,
     pub head: Transform,
@@ -53,7 +55,7 @@ pub fn legs(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
     let pose = &f.pose;
     let sock = a.palette.outfit.lighten(0.5);
     for (side, foot) in [(-1.0f32, pose.foot_l), (1.0, pose.foot_r)] {
-        let hip = (side * HIP_X, -17.0);
+        let hip = (side * HIP_X, HIP_PIVOT.1);
         let fx = side * (FOOT_X + foot[0] * 100.0);
         let fy = FOOT_Y - foot[1] * 100.0 + rig.comp;
         let ankle = (fx, fy);
@@ -63,8 +65,10 @@ pub fn legs(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
         // Knee socks give the legs colour and read well at small sizes.
         let p = line(knee.0, knee.1, ankle.0, ankle.1);
         stroke(pm, &p, rig.feet, sock, 5.6, 1.0);
-        let band = line(knee.0, knee.1, knee.0 + (ankle.0 - knee.0) * 0.12, knee.1 + (ankle.1 - knee.1) * 0.12);
-        stroke(pm, &band, rig.feet, a.palette.outfit_accent, 5.8, 1.0);
+        if a.outfit != Outfit::OversizedHoodie {
+            let band = line(knee.0, knee.1, knee.0 + (ankle.0 - knee.0) * 0.12, knee.1 + (ankle.1 - knee.1) * 0.12);
+            stroke(pm, &band, rig.feet, a.palette.outfit_accent, 5.8, 1.0);
+        }
         for acc in a.accessories.iter().filter(|x| x.kind == AccessoryKind::SockBows) {
             let ts = rig.feet.pre_translate(hip.0 + (ankle.0 - hip.0) * 0.7 + side * 3.0, hip.1 + (ankle.1 - hip.1) * 0.7).pre_scale(0.3 * acc.scale, 0.3 * acc.scale);
             for s in [-1.0f32, 1.0] {
@@ -104,8 +108,8 @@ pub fn torso(pm: &mut Pixmap, a: &Appearance, sh: &Shapes, rig: &Rig) {
         _ => a.palette.outfit,
     };
     let t = if a.outfit == Outfit::OversizedHoodie { &sh.torso_big } else { &sh.torso };
-    fill_vgrad(pm, t, rig.body, base, base.darken(a.style.shading), -38.0, -14.0);
-    stroke(pm, t, rig.body, a.palette.outline, rig.ow, 1.0);
+    fill_vgrad(pm, t, rig.up, base, base.darken(a.style.shading), -38.0, -14.0);
+    stroke(pm, t, rig.up, a.palette.outline, rig.ow, 1.0);
 }
 
 /// Outfit details plus neck/waist accessories.
@@ -114,7 +118,7 @@ pub fn clothing(pm: &mut Pixmap, a: &Appearance, sh: &Shapes, f: &Frame, rig: &R
     let sk = a.style.secondary_motion;
     // Shear the skirt about the waist so the hem lags behind body motion.
     let k = f.secondary.skirt * 0.35 * sk;
-    let skirt_ts = rig.body.pre_concat(Transform::from_row(1.0, 0.0, k, 1.0, -k * -22.0, 0.0));
+    let skirt_ts = rig.up.pre_concat(Transform::from_row(1.0, 0.0, k, 1.0, -k * -22.0, 0.0));
     match a.outfit {
         Outfit::Sailor => {
             fill_vgrad(pm, &sh.skirt, skirt_ts, pal.outfit_accent, pal.outfit_accent.darken(0.2), -22.0, -8.0);
@@ -124,10 +128,10 @@ pub fn clothing(pm: &mut Pixmap, a: &Appearance, sh: &Shapes, f: &Frame, rig: &R
                 let p = line(x * 0.8, -20.5, x * 1.35, -9.5);
                 stroke(pm, &p, skirt_ts, pal.outfit_accent.darken(0.3), 0.7, 0.7);
             }
-            fill(pm, &sh.collar, rig.body, pal.outfit_accent, 1.0);
-            stroke(pm, &sh.collar, rig.body, pal.outline, rig.ow * 0.8, 1.0);
+            fill(pm, &sh.collar, rig.up, pal.outfit_accent, 1.0);
+            stroke(pm, &sh.collar, rig.up, pal.outline, rig.ow * 0.8, 1.0);
             // Neck ribbon.
-            let ribbon = rig.body.pre_translate(0.0, -27.0);
+            let ribbon = rig.up.pre_translate(0.0, -27.0);
             for s in [-1.0f32, 1.0] {
                 let ts = ribbon.pre_scale(s * 0.55, 0.55);
                 shape(pm, &sh.bow_loop, ts, pal.outfit_accent.lighten(0.2), pal.outline, rig.ow * 1.4);
@@ -139,8 +143,8 @@ pub fn clothing(pm: &mut Pixmap, a: &Appearance, sh: &Shapes, f: &Frame, rig: &R
             let hem = line(-17.0, -10.8, 17.0, -10.8);
             stroke(pm, &hem, skirt_ts, pal.outfit_accent, 1.6, 0.9);
             let belt = line(-10.8, -21.5, 10.8, -21.5);
-            stroke(pm, &belt, rig.body, pal.outfit, 2.4, 1.0);
-            let ts = rig.body.pre_translate(0.0, -21.5).pre_scale(0.5, 0.5);
+            stroke(pm, &belt, rig.up, pal.outfit, 2.4, 1.0);
+            let ts = rig.up.pre_translate(0.0, -21.5).pre_scale(0.5, 0.5);
             for s in [-1.0f32, 1.0] {
                 shape(pm, &sh.bow_loop, ts.pre_scale(s, 1.0), pal.outfit_accent.lighten(0.15), pal.outline, rig.ow * 1.6);
             }
@@ -153,37 +157,37 @@ pub fn clothing(pm: &mut Pixmap, a: &Appearance, sh: &Shapes, f: &Frame, rig: &R
                 stroke(pm, &p, skirt_ts, pal.outfit_accent.lighten(0.25), 0.6, 0.45);
             }
             // The hoodie body hangs over the skirt waist.
-            fill_vgrad(pm, &sh.torso_big, rig.body, pal.outfit, pal.outfit.darken(a.style.shading), -38.0, -14.0);
-            stroke(pm, &sh.torso_big, rig.body, pal.outline, rig.ow, 1.0);
+            fill_vgrad(pm, &sh.torso_big, rig.up, pal.outfit, pal.outfit.darken(a.style.shading), -38.0, -14.0);
+            stroke(pm, &sh.torso_big, rig.up, pal.outline, rig.ow, 1.0);
             let hem = line(-12.6, -19.2, 12.6, -19.2);
-            stroke(pm, &hem, rig.body, pal.outfit.darken(0.1), 1.8, 0.8);
-            shape(pm, &sh.hood, rig.body, pal.outfit.darken(0.05), pal.outline, rig.ow);
+            stroke(pm, &hem, rig.up, pal.outfit.darken(0.1), 1.8, 0.8);
+            shape(pm, &sh.hood, rig.up, pal.outfit.darken(0.05), pal.outline, rig.ow);
             let inner = line(-9.0, -35.5, 9.0, -35.5);
-            stroke(pm, &inner, rig.body, pal.outfit.darken(0.28), 1.6, 0.6);
+            stroke(pm, &inner, rig.up, pal.outfit.darken(0.28), 1.6, 0.6);
             // Cat logo on the chest.
             let (lx, ly) = (5.2, -26.0);
             let face = ellipse(lx, ly, 2.4, 2.1);
-            fill(pm, &face, rig.body, pal.outline, 1.0);
+            fill(pm, &face, rig.up, pal.outline, 1.0);
             for s in [-1.0f32, 1.0] {
                 let ear = path(&[Seg::M(lx + s * 0.8, ly - 1.4), Seg::L(lx + s * 2.2, ly - 3.3), Seg::L(lx + s * 2.6, ly - 0.6), Seg::Z]);
-                fill(pm, &ear, rig.body, pal.outline, 1.0);
+                fill(pm, &ear, rig.up, pal.outline, 1.0);
             }
             for s in [-1.0f32, 1.0] {
                 let e = ellipse(lx + s * 0.9, ly - 0.2, 0.35, 0.35);
-                fill(pm, &e, rig.body, Rgb(255, 255, 255), 1.0);
+                fill(pm, &e, rig.up, Rgb(255, 255, 255), 1.0);
             }
         }
         Outfit::Hoodie => {
             // Hood hangs behind the neck; torso is drawn earlier so draw hood under the face later.
-            fill(pm, &sh.hood, rig.body, pal.outfit_accent, 1.0);
-            stroke(pm, &sh.hood, rig.body, pal.outline, rig.ow, 1.0);
-            shape(pm, &sh.pocket, rig.body, pal.outfit.darken(0.08), pal.outline, rig.ow * 0.8);
+            fill(pm, &sh.hood, rig.up, pal.outfit_accent, 1.0);
+            stroke(pm, &sh.hood, rig.up, pal.outline, rig.ow, 1.0);
+            shape(pm, &sh.pocket, rig.up, pal.outfit.darken(0.08), pal.outline, rig.ow * 0.8);
             for x in [-3.0f32, 3.0] {
                 let p = line(x, -35.0, x * 1.1, -28.0);
-                stroke(pm, &p, rig.body, pal.outfit.lighten(0.5), 1.0, 1.0);
+                stroke(pm, &p, rig.up, pal.outfit.lighten(0.5), 1.0, 1.0);
             }
             let hem = line(-11.0, -17.5, 11.0, -17.5);
-            stroke(pm, &hem, rig.body, pal.outfit_accent, 2.2, 1.0);
+            stroke(pm, &hem, rig.up, pal.outfit_accent, 2.2, 1.0);
         }
     }
     for acc in a.accessories.iter().filter(|x| matches!(x.attach, Attach::Neck | Attach::Waist)) {
@@ -201,13 +205,13 @@ fn draw_body_accessory(pm: &mut Pixmap, acc: &Accessory, sh: &Shapes, f: &Frame,
     let o = (acc.offset[0] * 10.0, acc.offset[1] * 10.0);
     match acc.kind {
         AccessoryKind::Scarf => {
-            shape(pm, &sh.scarf_band, rig.body.pre_translate(ax + o.0, ay + o.1).pre_scale(acc.scale, acc.scale), acc.color, a.palette.outline, ow);
-            let ts = rig.body.pre_translate(7.0 + o.0, -31.5 + o.1).pre_rotate_at((-0.05 + f.secondary.scarf * sm).to_degrees(), 0.0, 0.0).pre_scale(acc.scale, acc.scale);
+            shape(pm, &sh.scarf_band, rig.up.pre_translate(ax + o.0, ay + o.1).pre_scale(acc.scale, acc.scale), acc.color, a.palette.outline, ow);
+            let ts = rig.up.pre_translate(7.0 + o.0, -31.5 + o.1).pre_rotate_at((-0.05 + f.secondary.scarf * sm).to_degrees(), 0.0, 0.0).pre_scale(acc.scale, acc.scale);
             shape(pm, &sh.scarf_tail, ts, acc.color.darken(0.1), a.palette.outline, ow);
         }
         AccessoryKind::NeckRibbon => {
             let sway = f.secondary.scarf * sm * 0.6;
-            let base = rig.body.pre_translate(o.0, -30.5 + o.1).pre_scale(acc.scale, acc.scale);
+            let base = rig.up.pre_translate(o.0, -30.5 + o.1).pre_scale(acc.scale, acc.scale);
             for (s, ang) in [(-1.0f32, 0.16f32), (1.0, -0.12)] {
                 let ts = base.pre_translate(s * 0.6, 0.6).pre_rotate_at((ang + sway * s).to_degrees(), 0.0, 0.0);
                 shape(pm, &sh.ribbon_strap, ts, acc.color, a.palette.outline, ow * 0.5);
@@ -220,7 +224,7 @@ fn draw_body_accessory(pm: &mut Pixmap, acc: &Accessory, sh: &Shapes, f: &Frame,
         }
         AccessoryKind::CatClip | AccessoryKind::SockBows => {}
         _ => {
-            let ts = rig.body.pre_translate(-ax * 0.0 + o.0, -21.0 + o.1).pre_scale(acc.scale * 0.6, acc.scale * 0.6);
+            let ts = rig.up.pre_translate(-ax * 0.0 + o.0, -21.0 + o.1).pre_scale(acc.scale * 0.6, acc.scale * 0.6);
             for s in [-1.0f32, 1.0] {
                 shape(pm, &sh.bow_loop, ts.pre_scale(s, 1.0), acc.color, a.palette.outline, ow * 1.6);
             }
@@ -291,6 +295,48 @@ pub fn face(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
     stroke(pm, &nose, rig.head, pal.skin.darken(0.35), 0.9, 0.8);
 }
 
+/// Large glossy eye: dark ball, radial iris, lid shadow, layered highlights and a thick upper lash.
+fn doe_eye(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig, s: f32, c: (f32, f32), r: (f32, f32)) {
+    let pal = &a.palette;
+    let (cx, cy) = c;
+    let (rx, h) = r;
+    let ink = pal.outline.darken(0.55);
+    let ball = ellipse(cx, cy, rx, h);
+    fill(pm, &ball, rig.head, ink, 1.0);
+    let lx = f.pose.look[0] * 1.6 * s.abs();
+    let ly = f.pose.look[1] * 1.6;
+    let (ix, iy) = (cx + lx, cy + ly + h * 0.1);
+    let iris = ellipse(ix, iy, rx * 0.93, h * 0.93);
+    fill_rgrad(pm, &iris, rig.head, (ix, iy + h * 0.3), h * 1.0, pal.iris_accent.lighten(0.1), pal.iris.darken(0.1), 1.0);
+    // Ring of darker colour at the rim keeps the iris edge crisp.
+    stroke(pm, &iris, rig.head, ink, 0.8, 0.55);
+    let pupil = ellipse(ix, iy - h * 0.02, rx * 0.36, h * 0.42);
+    fill(pm, &pupil, rig.head, ink, 0.92);
+    // Shadow cast by the upper lid.
+    let lid = ellipse(cx, cy - h * 0.05, rx, h);
+    fill_vfade(pm, &lid, rig.head, ink, 0.85, 0.0, cy - h, cy + h * 0.15);
+    // Soft crescent of light at the bottom.
+    let rim = path(&[Seg::M(ix - rx * 0.6, iy + h * 0.62), Seg::Q(ix, iy + h * 0.98, ix + rx * 0.6, iy + h * 0.62)]);
+    stroke(pm, &rim, rig.head, pal.iris_accent.lighten(0.4), 1.3, 0.35);
+    // Highlights.
+    let hi = a.style.highlight;
+    let big = ellipse(ix - rx * 0.3, iy - h * 0.4, rx * 0.36, rx * 0.34);
+    fill(pm, &big, rig.head, Rgb(255, 255, 255), 0.85 + 0.15 * hi);
+    let small = ellipse(ix + rx * 0.36, iy + h * 0.36, rx * 0.17, rx * 0.17);
+    fill(pm, &small, rig.head, Rgb(255, 255, 255), 0.8);
+    let tiny = ellipse(ix + rx * 0.5, iy - h * 0.15, rx * 0.09, rx * 0.09);
+    fill(pm, &tiny, rig.head, Rgb(255, 255, 255), 0.6);
+    // Thick upper lash with a flick at the outer corner, plus a fine lid crease above.
+    let top = path(&[Seg::M(cx - rx * 1.03, cy + h * 0.15), Seg::C(cx - rx * 1.05, cy - h * 1.2, cx + rx * 1.05, cy - h * 1.2, cx + rx * 1.03, cy + h * 0.15)]);
+    stroke(pm, &top, rig.head, ink, 2.3, 1.0);
+    let outer = path(&[Seg::M(cx + s * rx * 0.55, cy - h * 1.0), Seg::Q(cx + s * rx * 1.2, cy - h * 0.95, cx + s * rx * 1.12, cy - h * 0.2)]);
+    stroke(pm, &outer, rig.head, ink, 1.3, 1.0);
+    let flick = line(cx + s * rx * 1.08, cy - h * 0.55, cx + s * (rx + 2.0), cy - h * 0.35);
+    stroke(pm, &flick, rig.head, ink, 1.0, 1.0);
+    let crease = path(&[Seg::M(cx - rx * 0.75, cy - h * 1.08), Seg::Q(cx, cy - h * 1.42, cx + rx * 0.8, cy - h * 1.1)]);
+    stroke(pm, &crease, rig.head, pal.skin.darken(0.35), 0.5, 0.5);
+}
+
 pub fn eyes(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
     let pal = &a.palette;
     let scale = a.proportions.eye_scale;
@@ -315,6 +361,10 @@ pub fn eyes(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
             continue;
         }
         let h = ry * open.min(1.15);
+        if a.eye_style == EyeStyle::Doe {
+            doe_eye(pm, a, f, rig, s, (cx, cy), (rx, h));
+            continue;
+        }
         let doe = a.eye_style == EyeStyle::Doe;
         if !doe {
             let sclera = ellipse(cx, cy, rx, h);
@@ -410,11 +460,44 @@ pub fn mouth(pm: &mut Pixmap, a: &Appearance, f: &Frame, rig: &Rig) {
     }
 }
 
+fn path_center_line(p: &Path) -> Path {
+    // Approximate the streak: from the clump's first to its last-but-one control area.
+    let b = p.bounds();
+    let mut pb = PathBuilder::new();
+    let (cx, top, bot) = (b.left() + b.width() * 0.45, b.top() + 3.0, b.bottom() - 6.0);
+    pb.move_to(cx, top);
+    pb.quad_to(cx + b.width() * 0.2, (top + bot) * 0.5, cx + b.width() * 0.05, bot);
+    pb.finish().unwrap_or_else(|| line(0.0, 0.0, 0.1, 0.1))
+}
+
 pub fn hair_front(pm: &mut Pixmap, a: &Appearance, sh: &Shapes, f: &Frame, rig: &Rig) {
     let pal = &a.palette;
     let sm = a.style.secondary_motion;
     // Bangs sway slightly about the hairline.
     let ts = rot_about(rig.head, f.secondary.bangs * 0.25 * sm, 0.0, -26.0);
+    if !sh.bangs.is_empty() {
+        let line_col = pal.hair.darken(0.5);
+        if let Some(cv) = &sh.hair_cover {
+            fill_vgrad(pm, cv, ts, pal.hair.lighten(0.06), pal.hair.darken(0.2), -33.0, 0.0);
+        }
+        for (path, side) in &sh.lock_clumps {
+            let sw = if *side < 0.0 { f.secondary.hair_l } else { f.secondary.hair_r };
+            let lt = rot_about(rig.head, (sw * 0.45 + f.secondary.hair_back * 0.15) * sm, side * 26.0, -6.0);
+            fill_vgrad(pm, path, lt, pal.hair.lighten(0.08), pal.hair.darken(0.22), -6.0, 48.0);
+            stroke(pm, path, lt, line_col, 0.55, 0.9);
+            // A glossy streak down each lock.
+            let c = path_center_line(path);
+            stroke(pm, &c, lt, pal.hair.lighten(0.45), 0.9, 0.28);
+        }
+        for path in &sh.bangs {
+            fill_vgrad(pm, path, ts, pal.hair.lighten(0.1), pal.hair.darken(0.28), -31.0, 0.0);
+            stroke(pm, path, ts, line_col, 0.5, 0.85);
+        }
+        // Shine band following the crown, plus a soft wide glow under it.
+        stroke(pm, &sh.hair_sheen, ts, pal.hair.lighten(0.5), 3.0, 0.07);
+        stroke(pm, &sh.hair_sheen, ts, pal.hair.lighten(0.7), 1.1, 0.4);
+        return;
+    }
     if let Some(locks) = &sh.side_locks {
         let lt = rot_about(rig.head, f.secondary.hair_back * 0.25 * sm, 0.0, -10.0);
         fill_vgrad(pm, locks, lt, pal.hair, pal.hair.darken(0.3), -5.0, 52.0);

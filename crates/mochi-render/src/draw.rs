@@ -92,3 +92,40 @@ pub fn path(segs: &[Seg]) -> Path {
     }
     pb.finish().expect("non-empty path")
 }
+
+/// Radial gradient from `inner` at the centre to `outer` at `radius`, in the path's local coordinates.
+pub fn fill_rgrad(pm: &mut Pixmap, path: &Path, ts: Transform, centre: (f32, f32), radius: f32, inner: Rgb, outer: Rgb, alpha: f32) {
+    let shader = RadialGradient::new(
+        Point::from_xy(centre.0, centre.1),
+        0.0,
+        Point::from_xy(centre.0, centre.1),
+        radius.max(0.01),
+        vec![GradientStop::new(0.0, color(inner, alpha)), GradientStop::new(1.0, color(outer, alpha))],
+        SpreadMode::Pad,
+        Transform::identity(),
+    );
+    let mut paint = Paint::default();
+    paint.anti_alias = true;
+    match shader {
+        Some(sh) => paint.shader = sh,
+        None => paint.set_color(color(inner, alpha)),
+    }
+    pm.fill_path(path, &paint, FillRule::Winding, ts, None);
+}
+
+/// Vertical gradient that fades from `c` at alpha `a0` to alpha `a1`.
+pub fn fill_vfade(pm: &mut Pixmap, path: &Path, ts: Transform, c: Rgb, a0: f32, a1: f32, y0: f32, y1: f32) {
+    let shader = LinearGradient::new(
+        Point::from_xy(0.0, y0),
+        Point::from_xy(0.0, y1),
+        vec![GradientStop::new(0.0, color(c, a0)), GradientStop::new(1.0, color(c, a1))],
+        SpreadMode::Pad,
+        Transform::identity(),
+    );
+    let mut paint = Paint::default();
+    paint.anti_alias = true;
+    if let Some(sh) = shader {
+        paint.shader = sh;
+        pm.fill_path(path, &paint, FillRule::Winding, ts, None);
+    }
+}

@@ -29,8 +29,8 @@ Adding a clip = add a `BaseState`/`Gesture` variant, its table entries and a `sa
 
 ## Illustrated sprites
 
-`Appearance::sprite` (optional) names a built-in illustrated sprite. The default "Mochi" skin is the character sheet artwork supplied by the project owner,
+`Appearance::sprite` (optional) names a built-in illustrated sprite. The "Mochi (illustration)" skin is the character sheet artwork supplied by the project owner,
 cut out (`tools/cutout.py`: de-fringed alpha, hair gaps kept transparent) and split into overlapping layers (`tools/layers.py`):
 body, head, left/right side hair, skirt. The renderer moves the head about the neck (nod/tilt), sways the side hair and shears the skirt,
 redraws eyelids for blinks/sleep, opens the mouth when talking and adds blush. A half-size pyramid keeps the artwork sharp when scaled down.
-Arms and legs are not separate layers, so gestures that need them (waving, jumping limbs) are not visible; the fully animated vector look is the `mochi-vector` skin.
+Arms and legs are not separate layers, so gestures that need them (waving, jumping limbs) are not visible; the fully animated vector look is the default `mochi` skin; the sprite is the `mochi-illustration` skin.

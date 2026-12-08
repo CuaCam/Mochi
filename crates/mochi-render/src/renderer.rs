@@ -1,5 +1,5 @@
 use crate::parts::{self, Rig};
-use crate::shapes::{self, Shapes, HEAD_CENTER, HIP_PIVOT, NECK_IN_HEAD};
+use crate::shapes::{self, Shapes, BODY_LIFT, HEAD_CENTER, HIP_PIVOT, NECK_IN_HEAD};
 use crate::sprite::SpriteSet;
 use crate::sprite_mochi;
 use mochi_anim::Frame;
@@ -181,6 +181,7 @@ impl Renderer {
         let comp = -pose.root[1] * 100.0 * (1.0 - lying);
         let rig = Rig {
             body,
+            up: body.pre_translate(0.0, -BODY_LIFT),
             feet: body,
             head,
             comp,

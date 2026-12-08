@@ -20,7 +20,8 @@ fn main() {
     if let Some(v) = std::env::args().nth(4).and_then(|s| s.parse().ok()) {
         f.pose.head_tilt = v;
     }
-    let (w, h) = (500u32, 560u32);
+    let z: u32 = std::env::var("Z").ok().and_then(|s| s.parse().ok()).unwrap_or(1);
+    let (w, h) = (500u32 * z, 560u32 * z);
     let mut pm = tiny_skia::Pixmap::new(w, h).unwrap();
     Renderer::new().render(&mut pm, &def.appearance, &f, View { scale: h as f32 / 150.0, origin: [w as f32 / 2.0, h as f32 * 0.93] });
     pm.save_png(out).unwrap();

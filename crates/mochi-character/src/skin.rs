@@ -79,7 +79,7 @@ fn mochi_vector() -> Appearance {
     );
     a.mouth_style = MouthStyle::Cat;
     a.shoe_style = ShoeStyle::Sneaker;
-    a.style.outline_width = 0.7; a.proportions.head_scale = 0.92;
+    a.style.outline_width = 0.7; a.proportions.head_scale = 0.75;
     a
 }
 
@@ -92,12 +92,12 @@ pub fn builtin_skins() -> Vec<Skin> {
         appearance: a,
     };
     vec![
-        mk("mochi", "Mochi (default)", {
+        mk("mochi", "Mochi (default)", mochi_vector()),
+        mk("mochi-illustration", "Mochi (illustration, limited animation)", {
             let mut a = mochi_vector();
             a.sprite = Some("mochi".into());
             a
         }),
-        mk("mochi-vector", "Mochi (vector, fully animated)", mochi_vector()),
         mk(
             "sakura",
             "Sakura Twintails",

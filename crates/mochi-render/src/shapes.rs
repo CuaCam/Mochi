@@ -10,12 +10,14 @@ use mochi_character::{Appearance, HairStyle};
 use tiny_skia::Path;
 
 pub const CHARACTER_HEIGHT_UNITS: f32 = 100.0;
-pub const HIP_PIVOT: (f32, f32) = (0.0, -17.0);
-pub const HEAD_CENTER: (f32, f32) = (0.0, -62.0);
+pub const HIP_PIVOT: (f32, f32) = (0.0, -30.0);
+pub const HEAD_CENTER: (f32, f32) = (0.0, -76.0);
+/// Torso and clothing are authored for short legs; this lifts them onto the long legs.
+pub const BODY_LIFT: f32 = 13.0;
 pub const NECK_IN_HEAD: (f32, f32) = (0.0, 26.0);
 pub const SHOULDER_X: f32 = 9.5;
-pub const SHOULDER_Y: f32 = -33.0;
-pub const ARM_LEN: f32 = 12.5;
+pub const SHOULDER_Y: f32 = -46.0;
+pub const ARM_LEN: f32 = 15.0;
 pub const HIP_X: f32 = 5.0;
 pub const FOOT_X: f32 = 7.5;
 pub const FOOT_Y: f32 = -3.5;
@@ -50,6 +52,12 @@ pub struct Shapes {
     pub ahoge: Path,
     pub clip_bar: Path,
     pub side_locks: Option<Path>,
+    /// Bangs as overlapping tapered clumps (outer first, centre last).
+    pub bangs: Vec<Path>,
+    /// Solid hair over the forehead so no skin shows between the crown and the bangs.
+    pub hair_cover: Option<Path>,
+    /// Long side locks in head space with the side they hang on (-1 / 1), back to front.
+    pub lock_clumps: Vec<(Path, f32)>,
     pub strands_front: Option<Path>,
     pub strands_back: Option<Path>,
     pub torso_big: Path,
@@ -120,16 +128,18 @@ pub fn build(a: &Appearance) -> Shapes {
             ]));
         }
         HairStyle::LongBlunt => {
-            hair_long_back = Some(path(&[
-                M(-30.0 * vol, -4.0),
-                C(-34.0 * vol, 14.0, -35.0 * vol, 34.0, -33.0 * vol, 44.0),
-                Q(-28.0 * vol, 51.0, -21.0 * vol, 46.0),
-                Q(-11.0, 52.0, 0.0, 47.0),
-                Q(11.0, 52.0, 21.0 * vol, 46.0),
-                Q(28.0 * vol, 51.0, 33.0 * vol, 44.0),
-                C(35.0 * vol, 34.0, 34.0 * vol, 14.0, 30.0 * vol, -4.0),
-                Z,
-            ]));
+            let mut v = vec![M(-31.0 * vol, -4.0), C(-35.0 * vol, 12.0, -36.0 * vol, 34.0, -34.0 * vol, 46.0)];
+            let tips = [(-30.0f32, 55.0f32), (-19.0, 51.0), (-8.0, 57.0), (4.0, 52.0), (15.0, 58.0), (27.0, 52.0)];
+            let mut px = -34.0 * vol;
+            for (tx, ty) in tips {
+                v.push(Q((px + tx * vol) * 0.5, ty + 1.0, tx * vol, ty));
+                v.push(Q(tx * vol + 3.0, ty - 7.0, tx * vol + 5.5, 45.0));
+                px = tx * vol + 5.5;
+            }
+            v.push(Q(33.0 * vol, 52.0, 34.0 * vol, 46.0));
+            v.push(C(36.0 * vol, 34.0, 35.0 * vol, 12.0, 31.0 * vol, -4.0));
+            v.push(Z);
+            hair_long_back = Some(path(&v));
         }
         HairStyle::Bob => {}
     }
@@ -173,6 +183,51 @@ pub fn build(a: &Appearance) -> Shapes {
         Q(-31.0 * w, 9.0, -30.0 * w, -2.0),
         Z,
     ]) };
+    let hair_cover = blunt.then(|| {
+        path(&[M(-30.0 * w, -1.0), C(-31.0 * w, -22.0, -21.0 * vol, -33.0 * vol, 0.0, -33.0 * vol), C(21.0 * vol, -33.0 * vol, 31.0 * w, -22.0, 30.0 * w, -1.0), Q(0.0, 3.0, -30.0 * w, -1.0), Z])
+    });
+    let mut bangs = Vec::new();
+    let mut lock_clumps = Vec::new();
+    if blunt {
+        let n = 13;
+        let mid_i = (n / 2) as f32;
+        let mut order: Vec<usize> = (0..n).collect();
+        order.sort_by(|a, b| {
+            let (xa, xb) = ((*a as f32 - mid_i).abs(), (*b as f32 - mid_i).abs());
+            xb.partial_cmp(&xa).unwrap_or(std::cmp::Ordering::Equal)
+        });
+        for i in order {
+            let t = i as f32 / (n - 1) as f32;
+            let x = (-27.0 + 54.0 * t) * w;
+            let top = -30.5 * (1.0 - (x / (33.0 * w)).powi(2)).max(0.05).sqrt() + 6.5;
+            let tip = -1.8 + 1.1 * ((i as f32) * 2.3).sin() + (x.abs() / 30.0) * 1.5;
+            let dx = x * 0.03 + if x.abs() < 3.0 { x.signum() * 1.6 } else { 0.0 };
+            let hw = 5.2;
+            let mid = top + (tip - top) * 0.5;
+            bangs.push(path(&[
+                M(x - hw, top),
+                C(x - hw + 0.2, mid, x + dx - 2.6, tip - 3.0, x + dx - 1.6, tip - 0.2),
+                Q(x + dx, tip + 1.0, x + dx + 1.6, tip - 0.2),
+                C(x + dx + 2.6, tip - 3.0, x + hw + 0.2, mid, x + hw, top),
+                Z,
+            ]));
+        }
+        // (x0, top, tip x, tip y, width, bulge), outermost first so inner locks overlap them.
+        for (x0, top, tx, ty, wd, bulge) in [(29.0f32, -4.0f32, 33.5f32, 49.0f32, 9.5f32, 6.0f32), (26.5, -6.0, 28.0, 36.0, 8.0, 3.5), (23.5, -8.0, 24.5, 45.0, 7.0, 2.0)] {
+            for sg in [-1.0f32, 1.0] {
+                let len = ty - top;
+                lock_clumps.push((
+                    path(&[
+                        M(sg * (x0 - wd / 2.0) * w, top),
+                        C(sg * (x0 - wd / 2.0 + bulge) * w, top + len * 0.35, sg * (tx - 1.8 + bulge * 0.2) * w, top + len * 0.78, sg * tx * w, ty),
+                        C(sg * (tx + 1.6) * w, ty - len * 0.2, sg * (x0 + wd / 2.0 + bulge * 0.7) * w, top + len * 0.45, sg * (x0 + wd / 2.0) * w, top),
+                        Z,
+                    ]),
+                    sg,
+                ));
+            }
+        }
+    }
     let side_locks = blunt.then(|| {
         let r = |sg: f32| {
             vec![
@@ -282,6 +337,9 @@ pub fn build(a: &Appearance) -> Shapes {
         ahoge,
         clip_bar,
         side_locks,
+        bangs,
+        hair_cover,
+        lock_clumps,
         strands_front,
         strands_back,
         torso_big,

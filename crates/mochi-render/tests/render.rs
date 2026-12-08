@@ -62,7 +62,7 @@ fn every_base_state_and_gesture_renders_inside_the_canvas() {
 #[test]
 fn removing_a_layer_changes_the_output() {
     let mut r = Renderer::new();
-    let def = mochi_character::presets::from_skin("v", "v", "mochi-vector", Default::default());
+    let def = mochi_character::presets::from_skin("v", "v", "mochi", Default::default());
     let mut c = AnimController::new(1);
     let f = advance(&mut c, 0.2);
     let mut full = Pixmap::new(400, 340).unwrap();
@@ -133,8 +133,8 @@ fn write_contact_sheets_for_manual_review() {
 
 #[test]
 fn sprite_head_tilt_and_blink_change_pixels_without_leaving_the_canvas() {
-    let def = presets().remove(0);
-    assert!(def.appearance.sprite.is_some(), "default character is the illustrated sprite");
+    let def = mochi_character::presets::from_skin("s", "s", "mochi-illustration", Default::default());
+    assert!(def.appearance.sprite.is_some());
     let mut r = Renderer::new();
     let mut c = AnimController::new(3);
     let mut f = advance(&mut c, 0.3);
